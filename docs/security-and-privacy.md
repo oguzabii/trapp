@@ -69,16 +69,23 @@ membership checks do not recurse into the policies of `club_memberships` itself.
 - **player** — (future) see own schedule, respond to events.
 - **sponsor_contact** — (future) manage own sponsor profile.
 
-## Auth status & next step
+## Authentication (implemented in v0.2)
 
-This foundation does **not** ship a login UI yet. Consequences:
+TRAPP ships **real Supabase authentication** — email **magic link** as the primary
+method. Details in [`auth-foundation.md`](./auth-foundation.md).
 
-- With Supabase configured but no signed-in user, reads return empty (RLS) and
-  write actions return a clear "Anmeldung nötig" message instead of raw errors.
-- **Next step**: add Supabase Auth (email magic link / password), a `/login`
-  route, and Next middleware to refresh sessions. The server client already
-  reads/writes auth cookies via `@supabase/ssr`, so enabling auth requires no
-  data-layer changes.
+- **Authorization uses `getUser()`** (token validated server-side), never
+  `getSession()`, for any access decision.
+- **`/app` is gated server-side** in its layout: no user → redirect to `/login`.
+- **Session refresh** runs in `src/middleware.ts` via the official `@supabase/ssr`
+  pattern; it no-ops when Supabase is not configured.
+- **No fake sessions, no hardcoded users.** New users are created on first
+  magic-link sign-in; the `handle_new_user` trigger creates their profile.
+- Unconfigured state is honest: `/login` shows "not configured" and `/app`
+  redirects there — nothing is faked.
+
+Remaining auth work (not security-blocking): role-aware UI gating, additional
+providers (password/OAuth), branded email templates, account management UI.
 
 ## Operational notes
 

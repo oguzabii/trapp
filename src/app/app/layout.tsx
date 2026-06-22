@@ -1,21 +1,26 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser, userDisplayName } from "@/lib/auth";
 import { BottomNav, Sidebar } from "@/components/app/nav";
-import { SupabaseStatusBanner } from "@/components/app/supabase-status";
 import { Logo } from "@/components/brand";
 import { SettingsIcon } from "@/components/icons";
 
-// App pages are per-user / per-club and read auth cookies when Supabase is
-// connected — never statically cache them.
+// App pages are per-user / per-club and read auth cookies — never statically cache.
 export const dynamic = "force-dynamic";
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Authoritative auth gate. Unauthenticated (or unconfigured) → login.
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const accountLabel = userDisplayName(user);
+
   return (
     <div className="min-h-dvh">
-      <Sidebar />
+      <Sidebar accountLabel={accountLabel} />
 
       <div className="lg:pl-64">
         {/* Mobile top bar */}
@@ -33,14 +38,11 @@ export default function AppLayout({
         </header>
 
         <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12 lg:pt-10">
-          <div className="space-y-6">
-            <SupabaseStatusBanner />
-            {children}
-          </div>
+          <div className="space-y-6">{children}</div>
         </main>
       </div>
 
-      <BottomNav />
+      <BottomNav accountLabel={accountLabel} />
     </div>
   );
 }

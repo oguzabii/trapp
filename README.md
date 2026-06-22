@@ -17,6 +17,8 @@ parents, sponsors or seeded data. When there's no data, you see real empty state
   large touch targets, safe-area handling.
 - **Supabase-ready**: full schema migration + Row Level Security plan; the app
   runs with or without Supabase configured.
+- **Auth**: real Supabase email magic-link login, session-refresh middleware and
+  server-side route protection for `/app`.
 - **Privacy-friendly**: absence reasons are categories, notes optional, no medical detail.
 
 ## Tech stack
@@ -76,18 +78,23 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=   # public anon key (safe in the browser)
 Migrations live in [`supabase/migrations`](./supabase/migrations).
 `supabase/seed.sql` is intentionally empty — TRAPP creates no demo data.
 
-### Note on writing data
+### Authentication
 
-This foundation has **no login UI yet**. With Supabase connected but no signed-in
-user, reads return empty (RLS) and create actions return a clear
-"Anmeldung nötig" message. Adding **Supabase Auth** is the documented next step
-(the data layer is already auth-ready) — see
-[`docs/security-and-privacy.md`](./docs/security-and-privacy.md).
+TRAPP uses **Supabase email magic-link** auth. `/app` requires a signed-in user;
+unauthenticated visitors are redirected to `/login`. When Supabase is **not**
+configured, `/login` shows a clean "not configured" state and `/app` redirects to
+it. New users are created on first magic-link sign-in, and their `profiles` row is
+created by the `handle_new_user` database trigger (no fabricated profile data).
+See [`docs/auth-foundation.md`](./docs/auth-foundation.md).
+
+In the Supabase dashboard, enable the Email provider and add `<origin>/auth/callback`
+to the allowed redirect URLs (Site URL = your app origin).
 
 ## Current scope
 
 **Included**
 
+- Real Supabase auth: email magic link, session middleware, protected `/app`.
 - Full app shell, all routes, real create/list flows wired to server actions.
 - Per-team roster management (so attendance & absences are meaningful).
 - Reports computed only from real attendance rows.
@@ -96,7 +103,6 @@ user, reads return empty (RLS) and create actions return a clear
 
 **Intentionally excluded (for now)**
 
-- Authentication / login UI (architecture is auth-ready).
 - J+S / NDS integration & exports.
 - Payment / billing.
 - Native iOS/Android apps (PWA is app-ready for later wrapping).
@@ -111,6 +117,7 @@ user, reads return empty (RLS) and create actions return a clear
 - [`docs/sponsor-model.md`](./docs/sponsor-model.md) — sponsor board & funding model
 - [`docs/pwa-app-strategy.md`](./docs/pwa-app-strategy.md) — PWA now, native later
 - [`docs/security-and-privacy.md`](./docs/security-and-privacy.md) — RLS plan & privacy
+- [`docs/auth-foundation.md`](./docs/auth-foundation.md) — magic-link auth, callback, middleware
 
 ## Project structure
 
@@ -124,6 +131,8 @@ docs              # documentation set
 
 ## Next recommended step
 
-Add **Supabase Auth** (email magic link or password), a `/login` route and Next
-middleware for session refresh. Everything else — schema, RLS, server actions,
-empty states — is already in place to light up real, club-scoped data.
+With auth in place, the next step is **first-run onboarding**: after sign-in,
+guide a new user to create their club (the trigger already makes them
+`club_admin`), then their first team, roster and event — turning the empty states
+into real, club-scoped data. Following that: role-aware UI gating and generated
+DB types (`supabase gen types typescript`).

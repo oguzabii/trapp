@@ -5,15 +5,16 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { NAV_ITEMS, PRIMARY_NAV_HREFS } from "@/lib/constants";
+import { signOut } from "@/lib/auth-actions";
 import { Logo } from "@/components/brand";
-import { MoreIcon, NAV_ICONS, XIcon } from "@/components/icons";
+import { LogOutIcon, MoreIcon, NAV_ICONS, XIcon } from "@/components/icons";
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/app") return pathname === "/app";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Sidebar() {
+export function Sidebar({ accountLabel }: { accountLabel?: string }) {
   const pathname = usePathname();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
@@ -44,14 +45,30 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <div className="border-t border-slate-100 px-5 py-4 text-xs text-slate-400">
-        Team-App für Sportvereine
+      <div className="border-t border-slate-100 p-3">
+        {accountLabel && (
+          <p
+            className="truncate px-2 pb-2 text-xs text-slate-500"
+            title={accountLabel}
+          >
+            {accountLabel}
+          </p>
+        )}
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+          >
+            <LogOutIcon className="h-5 w-5 shrink-0" />
+            Abmelden
+          </button>
+        </form>
       </div>
     </aside>
   );
 }
 
-export function BottomNav() {
+export function BottomNav({ accountLabel }: { accountLabel?: string }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -143,6 +160,22 @@ export function BottomNav() {
                   </Link>
                 );
               })}
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              {accountLabel && (
+                <p className="truncate px-1 pb-2 text-xs text-slate-500">
+                  {accountLabel}
+                </p>
+              )}
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-200"
+                >
+                  <LogOutIcon className="h-5 w-5" />
+                  Abmelden
+                </button>
+              </form>
             </div>
           </div>
         </div>
