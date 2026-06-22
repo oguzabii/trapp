@@ -1,0 +1,9 @@
+-- TRAPP seed
+--
+-- Intentionally empty. TRAPP is a production-first foundation and ships with
+-- NO demo data: no fake clubs, teams, players, parents, sponsors or events.
+--
+-- Real data is created by real users through the app. When there is no data,
+-- the UI shows real empty states with clear calls to action.
+--
+-- Test fixtures (if any) belong only inside automated tests, never here.

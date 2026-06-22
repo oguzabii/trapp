@@ -1,0 +1,90 @@
+# TRAPP — Security & Privacy
+
+## Privacy by design
+
+TRAPP handles youth sports data, so privacy is part of the foundation:
+
+- **No medical detail.** Absence reasons are coarse categories (krankheit,
+  verletzung, schule, familie, ferien, arbeit, anderes). The app never asks for
+  diagnoses or health details.
+- **Optional notes only.** The absence `note` is optional and free-text; the UI
+  explicitly asks users not to enter medical detail.
+- **Health data not requested by default.** No dedicated health fields exist.
+- **Data minimisation.** Managed players store only what's needed (name, optional
+  birth year, jersey number).
+- **Tenant isolation.** All data is scoped to a club; users only see their club(s).
+
+## Secrets handling
+
+- Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are used by
+  the app. Both are public by design and safe in the browser.
+- **The Supabase service-role key is never used in the frontend** and must never
+  be placed in any `NEXT_PUBLIC_*` variable. There is no service-role code path
+  in the app runtime.
+- Data isolation relies on **Row Level Security**, not on hiding keys.
+
+## RLS plan
+
+RLS is **enabled on every table**. Access is decided by membership in
+`club_memberships`, evaluated through `SECURITY DEFINER` helper functions so that
+membership checks do not recurse into the policies of `club_memberships` itself.
+
+### Helper functions
+
+| Function | Returns true when |
+|---|---|
+| `is_platform_owner()` | the current user has `profiles.is_platform_owner` |
+| `is_club_member(club)` | platform owner, or an active membership in `club` |
+| `has_club_role(club, roles[])` | platform owner, or active membership with a role in `roles` |
+| `is_club_staff(club)` | `has_club_role(club, {club_admin, coach, assistant_coach})` |
+
+### Policy summary
+
+| Table | Read | Write |
+|---|---|---|
+| `profiles` | self or platform owner | self (update) |
+| `clubs` | club members | insert: any authenticated (creator becomes admin via trigger); update/delete: club_admin |
+| `club_memberships` | club members | club_admin |
+| `teams` | club members | club staff |
+| `team_members` | members of the team's club | staff of the team's club |
+| `guardians` | club members | club staff |
+| `player_guardians` | members of the player's club | staff of the player's club |
+| `events` | club members | club staff |
+| `event_responses` | club members | staff, or the responding user (own row) |
+| `absences` | club members | staff, or the creator |
+| `attendance_records` | club members | club staff (via event's club) |
+| `announcements` | club members | club staff |
+| `announcement_reads` | own rows | own rows (insert) |
+| `sponsors` | club members | club staff |
+| `sponsor_placements` | club members | club staff |
+| `audit_logs` | platform owner or club_admin | written via `SECURITY DEFINER` paths only |
+
+### Roles → capability (intended)
+
+- **platform_owner** — global oversight (support/operations).
+- **club_admin** — full control within a club.
+- **coach / assistant_coach** — manage teams, events, attendance, absences,
+  announcements, sponsors of their club.
+- **guardian** — (future) respond for their child, see relevant info.
+- **player** — (future) see own schedule, respond to events.
+- **sponsor_contact** — (future) manage own sponsor profile.
+
+## Auth status & next step
+
+This foundation does **not** ship a login UI yet. Consequences:
+
+- With Supabase configured but no signed-in user, reads return empty (RLS) and
+  write actions return a clear "Anmeldung nötig" message instead of raw errors.
+- **Next step**: add Supabase Auth (email magic link / password), a `/login`
+  route, and Next middleware to refresh sessions. The server client already
+  reads/writes auth cookies via `@supabase/ssr`, so enabling auth requires no
+  data-layer changes.
+
+## Operational notes
+
+- Apply migrations before using real data: `supabase db push` (or `supabase db reset`
+  locally). RLS is part of the migrations.
+- Audit logging table exists; wire domain events to it via `SECURITY DEFINER`
+  functions or trusted server code as the audit requirements firm up.
+- Consider enabling Supabase Auth captcha, rate limits and email confirmations
+  for production.
