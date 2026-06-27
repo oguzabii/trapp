@@ -1,52 +1,36 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getDashboardSummary } from "@/lib/queries";
+import { getDashboardSummary, getTeams } from "@/lib/queries";
+import { requireClubContext } from "@/lib/membership";
+import { canCreateEvent, canManageTeam } from "@/lib/roles";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
+import { buttonClasses } from "@/components/ui/button";
 import { formatDateLong, formatTimeRange } from "@/lib/format";
 import {
   ArrowRightIcon,
   CalendarIcon,
   ChartIcon,
+  CheckIcon,
   ChecklistIcon,
   HeartIcon,
   MegaphoneIcon,
-  ShieldIcon,
   UserMinusIcon,
   UsersIcon,
 } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
-const QUICK_ACTIONS = [
-  {
-    href: "/app/settings",
-    title: "Verein einrichten",
-    description: "Starte deinen Verein",
-    Icon: ShieldIcon,
-  },
-  {
-    href: "/app/teams",
-    title: "Team erstellen",
-    description: "Mannschaft anlegen",
-    Icon: UsersIcon,
-  },
-  {
-    href: "/app/events",
-    title: "Training erstellen",
-    description: "Termin planen",
-    Icon: CalendarIcon,
-  },
-  {
-    href: "/app/sponsors",
-    title: "Sponsor hinzufügen",
-    description: "Partner aufnehmen",
-    Icon: HeartIcon,
-  },
-];
-
 export default async function DashboardPage() {
-  const summary = await getDashboardSummary();
+  // No club → first-run onboarding. Otherwise we have the user's role.
+  const { role } = await requireClubContext();
+  const [summary, teams] = await Promise.all([
+    getDashboardSummary(),
+    getTeams(),
+  ]);
+
+  const setupComplete =
+    summary.teamsCount > 0 && summary.rosterCount > 0 && summary.hasAnyEvent;
 
   return (
     <>
@@ -55,30 +39,17 @@ export default async function DashboardPage() {
         description="Dein Verein auf einen Blick – Termine, Absenzen, Anwesenheit und Sponsoren."
       />
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-slate-700">
-          Schnellstart
-        </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {QUICK_ACTIONS.map(({ href, title, description, Icon }) => (
-            <Link key={href} href={href}>
-              <Card className="h-full p-4 transition-colors hover:border-brand-200 hover:bg-brand-50/40">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <p className="mt-3 font-semibold text-slate-900">{title}</p>
-                <p className="text-sm text-slate-500">{description}</p>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-slate-700">
-          Aktueller Stand
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {!setupComplete ? (
+        <SetupChecklist
+          hasTeam={summary.teamsCount > 0}
+          hasRoster={summary.rosterCount > 0}
+          hasEvent={summary.hasAnyEvent}
+          firstTeamId={teams[0]?.id}
+          canManageTeam={canManageTeam(role)}
+          canCreateEvent={canCreateEvent(role)}
+        />
+      ) : (
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <NextEventTile
             title={summary.upcomingEvent?.title ?? null}
             date={summary.upcomingEvent?.event_date ?? null}
@@ -101,18 +72,18 @@ export default async function DashboardPage() {
             emptyHint="Keine offenen Absenzen"
           />
           <StatTile
+            label="Kader"
+            value={summary.rosterCount}
+            href="/app/teams"
+            Icon={UsersIcon}
+            emptyHint="Noch niemand im Kader"
+          />
+          <StatTile
             label="Mitteilungen"
             value={summary.announcementsCount}
             href="/app/announcements"
             Icon={MegaphoneIcon}
             emptyHint="Noch keine Mitteilungen"
-          />
-          <StatTile
-            label="Teams"
-            value={summary.teamsCount}
-            href="/app/teams"
-            Icon={UsersIcon}
-            emptyHint="Noch keine Teams"
           />
           <StatTile
             label="Sponsoren"
@@ -121,8 +92,8 @@ export default async function DashboardPage() {
             Icon={HeartIcon}
             emptyHint="Sponsorentafel ist leer"
           />
-        </div>
-      </section>
+        </section>
+      )}
 
       <Link href="/app/reports" className="block">
         <Card className="flex items-center justify-between p-4 transition-colors hover:border-brand-200 hover:bg-brand-50/40">
@@ -141,6 +112,95 @@ export default async function DashboardPage() {
         </Card>
       </Link>
     </>
+  );
+}
+
+function SetupChecklist({
+  hasTeam,
+  hasRoster,
+  hasEvent,
+  firstTeamId,
+  canManageTeam,
+  canCreateEvent,
+}: {
+  hasTeam: boolean;
+  hasRoster: boolean;
+  hasEvent: boolean;
+  firstTeamId?: string;
+  canManageTeam: boolean;
+  canCreateEvent: boolean;
+}) {
+  const steps = [
+    { done: true, label: "Verein erstellt", href: undefined, cta: undefined, allowed: true },
+    {
+      done: hasTeam,
+      label: "Erstes Team erstellen",
+      href: "/app/teams",
+      cta: "Team erstellen",
+      allowed: canManageTeam,
+    },
+    {
+      done: hasRoster,
+      label: "Spieler hinzufügen",
+      href: firstTeamId ? `/app/teams/${firstTeamId}` : "/app/teams",
+      cta: "Spieler hinzufügen",
+      allowed: canManageTeam,
+    },
+    {
+      done: hasEvent,
+      label: "Erstes Training erstellen",
+      href: "/app/events",
+      cta: "Training erstellen",
+      allowed: canCreateEvent,
+    },
+  ];
+  const next = steps.find((s) => !s.done);
+
+  return (
+    <Card className="p-5">
+      <h2 className="text-base font-semibold text-slate-900">
+        Nächste Schritte
+      </h2>
+      <p className="mt-0.5 text-sm text-slate-500">
+        Richte deinen Verein fertig ein, damit das Dashboard mit echten Daten
+        arbeitet.
+      </p>
+      <ul className="mt-4 space-y-2.5">
+        {steps.map((s) => (
+          <li key={s.label} className="flex items-center gap-3">
+            <span
+              className={
+                s.done
+                  ? "flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+                  : "flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 text-transparent"
+              }
+            >
+              <CheckIcon className="h-4 w-4" />
+            </span>
+            <span
+              className={
+                s.done ? "text-sm text-slate-400 line-through" : "text-sm font-medium text-slate-800"
+              }
+            >
+              {s.label}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {next && next.href && (
+        <div className="mt-5">
+          {next.allowed ? (
+            <Link href={next.href} className={buttonClasses("primary", "md")}>
+              {next.cta}
+            </Link>
+          ) : (
+            <p className="text-sm text-slate-500">
+              Diese Schritte übernimmt ein:e Trainer:in oder Vereinsadmin.
+            </p>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }
 

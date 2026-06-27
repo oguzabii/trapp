@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTeamById, getTeamMembers } from "@/lib/queries";
+import { requireClubContext } from "@/lib/membership";
+import { canManageTeam } from "@/lib/roles";
 import { isSupabaseConfigured } from "@/lib/env";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +14,7 @@ export default async function TeamDetailPage({
   params: Promise<{ teamId: string }>;
 }) {
   const { teamId } = await params;
+  const { role } = await requireClubContext();
   const team = await getTeamById(teamId);
 
   // When Supabase is configured but the team is missing → 404.
@@ -42,6 +45,7 @@ export default async function TeamDetailPage({
       <TeamDetailScreen
         teamId={teamId}
         members={team ? await getTeamMembers(teamId) : []}
+        canManage={canManageTeam(role)}
       />
     </>
   );

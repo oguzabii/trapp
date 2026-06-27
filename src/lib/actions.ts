@@ -8,6 +8,8 @@ export type ActionStatus = "idle" | "success" | "error" | "not_configured";
 export interface ActionState {
   status: ActionStatus;
   message?: string;
+  /** Id of the row created by the action (used to chain onboarding steps). */
+  id?: string;
 }
 
 export const initialActionState: ActionState = { status: "idle" };
@@ -80,19 +82,29 @@ export async function createClub(
   const name = str(fd, "name");
   if (!name) return { status: "error", message: "Vereinsname ist erforderlich." };
 
-  const { error } = await ctx.supabase.from("clubs").insert({
-    name,
-    slug: slugify(name),
-    sport: opt(fd, "sport"),
-    city: opt(fd, "city"),
-    canton: opt(fd, "canton"),
-    contact_email: opt(fd, "contact_email"),
-  });
+  const { data, error } = await ctx.supabase
+    .from("clubs")
+    .insert({
+      name,
+      slug: slugify(name),
+      sport: opt(fd, "sport"),
+      city: opt(fd, "city"),
+      canton: opt(fd, "canton"),
+      country: str(fd, "country") || "CH",
+      contact_email: opt(fd, "contact_email"),
+      description: opt(fd, "description"),
+    })
+    .select("id")
+    .single();
   if (error) return { status: "error", message: error.message };
 
   revalidatePath("/app");
   revalidatePath("/app/settings");
-  return { status: "success", message: `Verein „${name}" wurde erstellt.` };
+  return {
+    status: "success",
+    id: data?.id as string | undefined,
+    message: `Verein „${name}" wurde erstellt.`,
+  };
 }
 
 export async function createTeam(
@@ -107,19 +119,27 @@ export async function createTeam(
   if (!clubId) return { status: "error", message: "Bitte einen Verein wählen." };
   if (!name) return { status: "error", message: "Teamname ist erforderlich." };
 
-  const { error } = await ctx.supabase.from("teams").insert({
-    club_id: clubId,
-    name,
-    sport: opt(fd, "sport"),
-    age_group: opt(fd, "age_group"),
-    season: opt(fd, "season"),
-    description: opt(fd, "description"),
-  });
+  const { data, error } = await ctx.supabase
+    .from("teams")
+    .insert({
+      club_id: clubId,
+      name,
+      sport: opt(fd, "sport"),
+      age_group: opt(fd, "age_group"),
+      season: opt(fd, "season"),
+      description: opt(fd, "description"),
+    })
+    .select("id")
+    .single();
   if (error) return { status: "error", message: error.message };
 
   revalidatePath("/app/teams");
   revalidatePath("/app");
-  return { status: "success", message: `Team „${name}" wurde erstellt.` };
+  return {
+    status: "success",
+    id: data?.id as string | undefined,
+    message: `Team „${name}" wurde erstellt.`,
+  };
 }
 
 export async function createTeamMember(
@@ -136,18 +156,27 @@ export async function createTeamMember(
   if (!firstName && !lastName)
     return { status: "error", message: "Bitte einen Namen erfassen." };
 
-  const { error } = await ctx.supabase.from("team_members").insert({
-    team_id: teamId,
-    first_name: firstName || null,
-    last_name: lastName || null,
-    role: str(fd, "role") || "player",
-    jersey_number: num(fd, "jersey_number"),
-    birth_year: num(fd, "birth_year"),
-  });
+  const { data, error } = await ctx.supabase
+    .from("team_members")
+    .insert({
+      team_id: teamId,
+      first_name: firstName || null,
+      last_name: lastName || null,
+      role: str(fd, "role") || "player",
+      jersey_number: num(fd, "jersey_number"),
+      date_of_birth: opt(fd, "date_of_birth"),
+    })
+    .select("id")
+    .single();
   if (error) return { status: "error", message: error.message };
 
   revalidatePath(`/app/teams/${teamId}`);
-  return { status: "success", message: "Person wurde zum Kader hinzugefügt." };
+  revalidatePath("/app");
+  return {
+    status: "success",
+    id: data?.id as string | undefined,
+    message: "Person wurde zum Kader hinzugefügt.",
+  };
 }
 
 export async function createEvent(
@@ -165,23 +194,31 @@ export async function createEvent(
   if (!title) return { status: "error", message: "Titel ist erforderlich." };
   if (!eventDate) return { status: "error", message: "Datum ist erforderlich." };
 
-  const { error } = await ctx.supabase.from("events").insert({
-    club_id: clubId || null,
-    team_id: teamId,
-    title,
-    type: str(fd, "type") || "training",
-    event_date: eventDate,
-    start_time: opt(fd, "start_time"),
-    end_time: opt(fd, "end_time"),
-    location: opt(fd, "location"),
-    meet_time: opt(fd, "meet_time"),
-    notes: opt(fd, "notes"),
-  });
+  const { data, error } = await ctx.supabase
+    .from("events")
+    .insert({
+      club_id: clubId || null,
+      team_id: teamId,
+      title,
+      type: str(fd, "type") || "training",
+      event_date: eventDate,
+      start_time: opt(fd, "start_time"),
+      end_time: opt(fd, "end_time"),
+      location: opt(fd, "location"),
+      meet_time: opt(fd, "meet_time"),
+      notes: opt(fd, "notes"),
+    })
+    .select("id")
+    .single();
   if (error) return { status: "error", message: error.message };
 
   revalidatePath("/app/events");
   revalidatePath("/app");
-  return { status: "success", message: "Termin wurde erstellt." };
+  return {
+    status: "success",
+    id: data?.id as string | undefined,
+    message: "Termin wurde erstellt.",
+  };
 }
 
 export async function createAbsence(

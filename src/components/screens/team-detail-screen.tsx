@@ -18,9 +18,11 @@ const ROSTER_ROLES = ["player", "coach", "assistant_coach"] as const;
 export function TeamDetailScreen({
   teamId,
   members,
+  canManage,
 }: {
   teamId: string;
   members: TeamMember[];
+  canManage: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -32,7 +34,7 @@ export function TeamDetailScreen({
             ? "Kader ist leer"
             : `${members.length} im Kader`}
         </p>
-        {!open && (
+        {canManage && !open && (
           <Button onClick={() => setOpen(true)}>
             <PlusIcon className="h-5 w-5" />
             Person hinzufügen
@@ -67,9 +69,9 @@ export function TeamDetailScreen({
                   <p className="font-medium text-slate-900">
                     {memberDisplayName(member)}
                   </p>
-                  {member.birth_year && (
+                  {member.date_of_birth && (
                     <p className="text-xs text-slate-500">
-                      Jahrgang {member.birth_year}
+                      Jahrgang {member.date_of_birth.slice(0, 4)}
                     </p>
                   )}
                 </div>
@@ -87,10 +89,12 @@ export function TeamDetailScreen({
             title="Noch niemand im Kader"
             description="Füge Spieler:innen und Trainer:innen hinzu. Sie erscheinen dann in Anwesenheit und Absenzen."
             action={
-              <Button onClick={() => setOpen(true)}>
-                <PlusIcon className="h-5 w-5" />
-                Erste Person hinzufügen
-              </Button>
+              canManage ? (
+                <Button onClick={() => setOpen(true)}>
+                  <PlusIcon className="h-5 w-5" />
+                  Erste Person hinzufügen
+                </Button>
+              ) : undefined
             }
           />
         )
@@ -143,16 +147,8 @@ function MemberForm({
           />
         </Field>
       </div>
-      <Field label="Jahrgang" htmlFor="birth_year" optional>
-        <Input
-          id="birth_year"
-          name="birth_year"
-          type="number"
-          min={1900}
-          max={2100}
-          inputMode="numeric"
-          placeholder="z. B. 2012"
-        />
+      <Field label="Geburtsdatum" htmlFor="date_of_birth" optional>
+        <Input id="date_of_birth" name="date_of_birth" type="date" />
       </Field>
       <FormFeedback state={state} />
       <div className="flex justify-end gap-2">

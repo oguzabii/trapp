@@ -12,14 +12,20 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { FormCard, FormFeedback, SubmitButton } from "@/components/app/form-kit";
 import { PlusIcon, ShieldIcon } from "@/components/icons";
 
-export function ClubSettings({ clubs }: { clubs: Club[] }) {
+export function ClubSettings({
+  clubs,
+  canManage,
+}: {
+  clubs: Club[];
+  canManage: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-700">Vereine</h2>
-        {!open && clubs.length > 0 && (
+        {canManage && !open && clubs.length > 0 && (
           <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
             <PlusIcon className="h-4 w-4" />
             Verein
@@ -60,10 +66,12 @@ export function ClubSettings({ clubs }: { clubs: Club[] }) {
             title="Noch kein Verein"
             description="Richte deinen Verein ein, um Teams, Termine, Absenzen und Sponsoren zu organisieren."
             action={
-              <Button onClick={() => setOpen(true)}>
-                <PlusIcon className="h-5 w-5" />
-                Verein einrichten
-              </Button>
+              canManage ? (
+                <Button onClick={() => setOpen(true)}>
+                  <PlusIcon className="h-5 w-5" />
+                  Verein einrichten
+                </Button>
+              ) : undefined
             }
           />
         )

@@ -42,12 +42,14 @@ export function SponsorsScreen({
   clubs,
   teams,
   events,
+  canManage,
 }: {
   sponsors: Sponsor[];
   placements: SponsorPlacement[];
   clubs: Club[];
   teams: Team[];
   events: Event[];
+  canManage: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("none");
   const sponsorName = useMemo(
@@ -79,7 +81,7 @@ export function SponsorsScreen({
             ? "Noch keine Sponsoren"
             : `${sponsors.length} ${sponsors.length === 1 ? "Sponsor" : "Sponsoren"}`}
         </p>
-        {mode === "none" && (
+        {canManage && mode === "none" && (
           <div className="flex gap-2">
             {sponsors.length > 0 && (
               <Button variant="secondary" onClick={() => setMode("placement")}>
@@ -192,10 +194,12 @@ export function SponsorsScreen({
             title="Sponsorentafel ist leer"
             description="Sponsoren ermöglichen die kostenlose Nutzung von TRAPP. Füge lokale Partner hinzu und platziere sie im Verein, bei Teams oder Anlässen."
             action={
-              <Button onClick={() => setMode("sponsor")}>
-                <PlusIcon className="h-5 w-5" />
-                Ersten Sponsor hinzufügen
-              </Button>
+              canManage ? (
+                <Button onClick={() => setMode("sponsor")}>
+                  <PlusIcon className="h-5 w-5" />
+                  Ersten Sponsor hinzufügen
+                </Button>
+              ) : undefined
             }
           />
         )

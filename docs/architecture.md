@@ -21,29 +21,33 @@ src/
     auth/callback/          # /auth/callback (PKCE code exchange)
     app/
       layout.tsx            # App shell + auth gate (redirect to /login)
-      page.tsx              # Dashboard
+      onboarding/           # First-run wizard (signed in, no club → here)
+      page.tsx              # Dashboard (progressive setup checklist)
       teams/                # Teams + team detail ([teamId])
       events/ absences/ attendance/ announcements/ sponsors/ reports/ settings/
   components/
     brand.tsx               # Logo / brand mark
     icons.tsx               # Inline SVG icon set (no icon dependency)
-    app/                    # nav, form-kit, supabase-status banner
+    app/                    # nav, form-kit
     ui/                     # button, card, badge, form, empty-state, banner, page-header
     screens/                # Client "screen" components per entity
+    onboarding/             # OnboardingShell + step components
   lib/
     env.ts                  # Public env access + isSupabaseConfigured()
     supabase/server.ts      # Server client (cookies, anon key) — null when unconfigured
     supabase/client.ts      # Browser client — null when unconfigured
-    supabase/middleware.ts  # updateSession() — refreshes the session in middleware
+    supabase/middleware.ts  # updateSession() — session refresh used by proxy.ts
     auth.ts                 # getCurrentUser() (authoritative) + display name
     auth-actions.ts         # requestMagicLink() + signOut() server actions
+    membership.ts           # getClubContext() / requireClubContext() (club gate)
+    roles.ts                # Role-aware UI helpers (mirror RLS)
     queries.ts              # Read layer (server-only) — returns [] when unconfigured
-    actions.ts              # Server actions (create/save) — graceful states
+    actions.ts              # Server actions (create/save) — return new row id
     types.ts                # Domain types mirroring the schema
     constants.ts            # Enums, German labels, tones, navigation
     format.ts               # Deterministic Swiss-German date/time formatting
     cn.ts                   # Tiny class-name joiner
-  middleware.ts             # Runs updateSession on all non-asset routes
+  proxy.ts                  # Session refresh on non-asset routes (Next.js "proxy")
 supabase/
   migrations/               # SQL: schema + RLS
   seed.sql                  # Empty by design
@@ -60,24 +64,27 @@ docs/                       # This documentation set
   using React 19 `useActionState`.
 - `/app/*` is marked `dynamic = "force-dynamic"` (per-user, per-club data; never
   statically cached). The landing page `/` is static.
-- **Auth**: `src/middleware.ts` refreshes the Supabase session on every request;
-  the `/app` layout enforces access with `getCurrentUser()` and redirects
+- **Auth**: `src/proxy.ts` refreshes the Supabase session on every request; the
+  `/app` layout enforces access with `getCurrentUser()` and redirects
   unauthenticated users to `/login`. See [`auth-foundation.md`](./auth-foundation.md).
+- **Club gate**: each main `/app` page calls `requireClubContext()` — a signed-in
+  user without a club is sent to `/app/onboarding`. See
+  [`first-run-onboarding.md`](./first-run-onboarding.md).
 
 ## "Runs without Supabase" design
 
 Every data path is guarded by `isSupabaseConfigured()`:
 
-- **No env vars** → `createSupabaseServerClient()` returns `null`, queries return
-  empty arrays, and the UI shows real empty states. A banner explains the state.
-- **Configured but no signed-in user** → write actions return a friendly
-  "Anmeldung nötig" state (auth is the documented next step) instead of leaking
-  raw RLS errors.
-- **Configured + authenticated** → reads are scoped by RLS; writes insert with
-  `created_by = auth.uid()` defaults.
+- **No env vars** → `createSupabaseServerClient()` returns `null`; `/login` shows a
+  clean "not configured" state and `/app` redirects there. Queries still return
+  empty arrays defensively.
+- **Configured + signed in, no club** → `requireClubContext()` routes to
+  `/app/onboarding`.
+- **Configured + signed in, with club** → reads are scoped by RLS; writes insert
+  with `created_by = auth.uid()` defaults.
 
-This makes the foundation runnable and demonstrable with zero configuration,
-while being correct the moment Supabase + Auth are connected.
+The data layer stays defensive (never throws when unconfigured), while being
+correct the moment Supabase + Auth are connected.
 
 ## Data flow (write)
 
@@ -99,10 +106,12 @@ helper functions. See [`security-and-privacy.md`](./security-and-privacy.md).
 
 ## Future-proofing
 
-- **Auth** _(implemented in v0.2)_: Supabase email magic-link login, `/login` +
-  `/auth/callback` routes, session-refresh middleware, and a server-side auth gate
-  on `/app`. See [`auth-foundation.md`](./auth-foundation.md).
-- **Generated DB types**: `supabase gen types typescript` can replace the
-  hand-written `lib/types.ts`.
+- **Auth** _(v0.2)_: Supabase email magic-link login, `/login` + `/auth/callback`
+  routes, session-refresh proxy, and a server-side auth gate on `/app`. See
+  [`auth-foundation.md`](./auth-foundation.md).
+- **Onboarding & roles** _(v0.3)_: first-run wizard, club gate, progressive
+  dashboard, role-aware UI helpers. See [`first-run-onboarding.md`](./first-run-onboarding.md).
+- **Generated DB types**: `supabase gen types typescript` (needs a linked/local
+  project) can replace the hand-written `lib/types.ts`.
 - **Native apps**: the PWA is structured for later wrapping (Capacitor / native
   shell) without rewriting the data layer.

@@ -20,9 +20,11 @@ import { PlusIcon, UsersIcon } from "@/components/icons";
 export function TeamsScreen({
   teams,
   clubs,
+  canManage,
 }: {
   teams: Team[];
   clubs: Club[];
+  canManage: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -34,7 +36,7 @@ export function TeamsScreen({
             ? "Noch keine Teams"
             : `${teams.length} ${teams.length === 1 ? "Team" : "Teams"}`}
         </p>
-        {!open && (
+        {canManage && !open && (
           <Button onClick={() => setOpen(true)}>
             <PlusIcon className="h-5 w-5" />
             Team erstellen
@@ -86,10 +88,12 @@ export function TeamsScreen({
             title="Noch keine Teams"
             description="Teams bündeln Spieler:innen, Trainer:innen und Termine. Erstelle dein erstes Team, um loszulegen."
             action={
-              <Button onClick={() => setOpen(true)}>
-                <PlusIcon className="h-5 w-5" />
-                Erstes Team erstellen
-              </Button>
+              canManage ? (
+                <Button onClick={() => setOpen(true)}>
+                  <PlusIcon className="h-5 w-5" />
+                  Erstes Team erstellen
+                </Button>
+              ) : undefined
             }
           />
         )

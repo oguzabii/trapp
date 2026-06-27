@@ -183,6 +183,8 @@ export async function getSponsorPlacements(): Promise<SponsorPlacement[]> {
 export interface DashboardSummary {
   hasClub: boolean;
   teamsCount: number;
+  rosterCount: number;
+  hasAnyEvent: boolean;
   upcomingEvent: Event | null;
   upcomingEventsCount: number;
   openAbsencesCount: number;
@@ -199,6 +201,8 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const empty: DashboardSummary = {
     hasClub: false,
     teamsCount: 0,
+    rosterCount: 0,
+    hasAnyEvent: false,
     upcomingEvent: null,
     upcomingEventsCount: 0,
     openAbsencesCount: 0,
@@ -210,10 +214,11 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const supabase = await client();
   if (!supabase) return empty;
 
-  const [clubs, teams, { upcoming, past }, absences, announcements, sponsors] =
+  const [clubs, teams, members, { upcoming, past }, absences, announcements, sponsors] =
     await Promise.all([
       getClubs(),
       getTeams(),
+      getTeamMembers(),
       getSplitEvents(),
       getAbsences(),
       getAnnouncements(),
@@ -239,6 +244,8 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   return {
     hasClub: clubs.length > 0,
     teamsCount: teams.length,
+    rosterCount: members.length,
+    hasAnyEvent: upcoming.length + past.length > 0,
     upcomingEvent: upcoming[0] ?? null,
     upcomingEventsCount: upcoming.length,
     openAbsencesCount: absences.filter(

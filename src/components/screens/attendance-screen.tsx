@@ -61,10 +61,12 @@ export function AttendanceChecklist({
   event,
   members,
   records,
+  canRecord,
 }: {
   event: Event;
   members: TeamMember[];
   records: AttendanceRecord[];
+  canRecord: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
     saveAttendance,
@@ -91,6 +93,41 @@ export function AttendanceChecklist({
         Dieses Team hat noch keinen Kader. Füge Personen hinzu, um die
         Anwesenheit zu erfassen.
       </PrerequisiteNotice>
+    );
+  }
+
+  // Read-only view for members without recording rights (matches RLS).
+  if (!canRecord) {
+    const recorded = new Map(records.map((r) => [r.team_member_id, r.status]));
+    return (
+      <Card className="divide-y divide-slate-100">
+        <p className="px-4 py-3 text-sm text-slate-500">
+          Nur Trainer:innen und Vereinsadmins können Anwesenheit erfassen.
+        </p>
+        {members.map((member) => {
+          const status = recorded.get(member.id);
+          return (
+            <div
+              key={member.id}
+              className="flex items-center justify-between gap-2 px-4 py-3"
+            >
+              <span className="font-medium text-slate-900">
+                {member.jersey_number != null && (
+                  <span className="mr-2 text-slate-400">
+                    #{member.jersey_number}
+                  </span>
+                )}
+                {memberDisplayName(member)}
+              </span>
+              {status ? (
+                <Badge tone="neutral">{ATTENDANCE_STATUS_LABELS[status]}</Badge>
+              ) : (
+                <span className="text-sm text-slate-400">—</span>
+              )}
+            </div>
+          );
+        })}
+      </Card>
     );
   }
 

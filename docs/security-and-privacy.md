@@ -11,7 +11,8 @@ TRAPP handles youth sports data, so privacy is part of the foundation:
   explicitly asks users not to enter medical detail.
 - **Health data not requested by default.** No dedicated health fields exist.
 - **Data minimisation.** Managed players store only what's needed (name, optional
-  birth year, jersey number).
+  date of birth, jersey number). Date of birth is optional and shown only as a
+  birth year in the UI.
 - **Tenant isolation.** All data is scoped to a club; users only see their club(s).
 
 ## Secrets handling
@@ -77,15 +78,28 @@ method. Details in [`auth-foundation.md`](./auth-foundation.md).
 - **Authorization uses `getUser()`** (token validated server-side), never
   `getSession()`, for any access decision.
 - **`/app` is gated server-side** in its layout: no user → redirect to `/login`.
-- **Session refresh** runs in `src/middleware.ts` via the official `@supabase/ssr`
-  pattern; it no-ops when Supabase is not configured.
+- **Session refresh** runs in `src/proxy.ts` (Next.js 16 renamed the `middleware`
+  convention to `proxy`) via the official `@supabase/ssr` pattern; it no-ops when
+  Supabase is not configured.
 - **No fake sessions, no hardcoded users.** New users are created on first
   magic-link sign-in; the `handle_new_user` trigger creates their profile.
 - Unconfigured state is honest: `/login` shows "not configured" and `/app`
   redirects there — nothing is faked.
 
-Remaining auth work (not security-blocking): role-aware UI gating, additional
-providers (password/OAuth), branded email templates, account management UI.
+Remaining auth work (not security-blocking): additional providers (password/OAuth),
+branded email templates, account management UI.
+
+## Onboarding & role-aware UI (v0.3)
+
+- First-run onboarding creates the user's **own** club; the `handle_new_club`
+  trigger makes them `club_admin`. No membership is ever inserted from the client.
+- Each `/app` page calls `requireClubContext()`; a signed-in user without a club is
+  routed to `/app/onboarding`.
+- `src/lib/roles.ts` provides UI helpers (`canManageClub`, `canManageTeam`,
+  `canCreateEvent`, `canRecordAttendance`, `canManageSponsors`) that **mirror** the
+  RLS policies above. They hide or disable actions in the UI but are **never** the
+  security boundary — RLS stays authoritative. Absenzen/Mitteilungen creation is
+  intentionally left visible to all members and enforced server-side by RLS.
 
 ## Operational notes
 

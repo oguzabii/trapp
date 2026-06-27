@@ -67,7 +67,9 @@ export interface Club {
   sport: string | null;
   city: string | null;
   canton: string | null;
+  country: string;
   contact_email: string | null;
+  description: string | null;
   logo_url: string | null;
   created_at: string;
   updated_at: string;
@@ -115,7 +117,7 @@ export interface TeamMember {
   /** Used for managed players (typically minors) without their own login. */
   first_name: string | null;
   last_name: string | null;
-  birth_year: number | null;
+  date_of_birth: string | null;
   role: UserRole;
   jersey_number: number | null;
   created_at: string;

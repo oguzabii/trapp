@@ -26,10 +26,12 @@ export function EventsScreen({
   upcoming,
   past,
   teams,
+  canManage,
 }: {
   upcoming: Event[];
   past: Event[];
   teams: Team[];
+  canManage: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const teamName = useMemo(
@@ -47,7 +49,7 @@ export function EventsScreen({
             ? `${upcoming.length} kommende ${upcoming.length === 1 ? "Termin" : "Termine"}`
             : "Keine kommenden Termine"}
         </p>
-        {!open && (
+        {canManage && !open && (
           <Button onClick={() => setOpen(true)}>
             <PlusIcon className="h-5 w-5" />
             Termin erstellen
@@ -105,10 +107,12 @@ export function EventsScreen({
             title="Noch keine Termine"
             description="Plane Trainings, Spiele und Anlässe. Alle im Team sehen sofort, wann und wo es losgeht."
             action={
-              <Button onClick={() => setOpen(true)}>
-                <PlusIcon className="h-5 w-5" />
-                Ersten Termin erstellen
-              </Button>
+              canManage ? (
+                <Button onClick={() => setOpen(true)}>
+                  <PlusIcon className="h-5 w-5" />
+                  Ersten Termin erstellen
+                </Button>
+              ) : undefined
             }
           />
         )

@@ -6,6 +6,8 @@ import {
   getTeamMembers,
   getTeams,
 } from "@/lib/queries";
+import { requireClubContext } from "@/lib/membership";
+import { canRecordAttendance } from "@/lib/roles";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -26,6 +28,7 @@ export default async function AttendancePage({
   const sp = await searchParams;
   const eventId = typeof sp.event === "string" ? sp.event : undefined;
 
+  const { role } = await requireClubContext();
   const [events, teams] = await Promise.all([getEvents(), getTeams()]);
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
 
@@ -70,6 +73,7 @@ export default async function AttendancePage({
               event={selectedEvent}
               members={members}
               records={records}
+              canRecord={canRecordAttendance(role)}
             />
           ) : (
             <Card className="p-6 text-center text-sm text-slate-500">

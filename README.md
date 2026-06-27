@@ -17,8 +17,10 @@ parents, sponsors or seeded data. When there's no data, you see real empty state
   large touch targets, safe-area handling.
 - **Supabase-ready**: full schema migration + Row Level Security plan; the app
   runs with or without Supabase configured.
-- **Auth**: real Supabase email magic-link login, session-refresh middleware and
+- **Auth**: real Supabase email magic-link login, session-refresh proxy and
   server-side route protection for `/app`.
+- **First-run onboarding**: guided Verein → Team → Kader → Training flow, then a
+  progressive, real-data dashboard. Role-aware UI mirrors the RLS policies.
 - **Privacy-friendly**: absence reasons are categories, notes optional, no medical detail.
 
 ## Tech stack
@@ -33,8 +35,9 @@ npm install
 npm run dev        # http://localhost:3000  (→ /app for the app shell)
 ```
 
-The app works immediately **without any configuration** — it shows real empty
-states and a banner indicating Supabase is not connected.
+Without any configuration the landing page works and `/login` shows a clean
+"Supabase not configured" state; `/app` requires sign-in, so configure Supabase
+(below) to use the app.
 
 ### Scripts
 
@@ -74,6 +77,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=   # public anon key (safe in the browser)
    ```bash
    supabase gen types typescript --linked > src/lib/supabase/database.types.ts
    ```
+   > Type generation needs a **linked or local** Supabase project (the CLI reads a
+   > live database). Without one, the hand-written [`src/lib/types.ts`](./src/lib/types.ts)
+   > is the source of truth and is kept in sync with the migrations by hand.
 
 Migrations live in [`supabase/migrations`](./supabase/migrations).
 `supabase/seed.sql` is intentionally empty — TRAPP creates no demo data.
@@ -90,11 +96,18 @@ See [`docs/auth-foundation.md`](./docs/auth-foundation.md).
 In the Supabase dashboard, enable the Email provider and add `<origin>/auth/callback`
 to the allowed redirect URLs (Site URL = your app origin).
 
+After sign-in, a user without a club is guided through **first-run onboarding**
+(Verein → Team → Kader → Training); the dashboard then works from real data. Role
+helpers gate management actions in the UI, mirroring the RLS policies. See
+[`docs/first-run-onboarding.md`](./docs/first-run-onboarding.md).
+
 ## Current scope
 
 **Included**
 
-- Real Supabase auth: email magic link, session middleware, protected `/app`.
+- Real Supabase auth: email magic link, session-refresh proxy, protected `/app`.
+- First-run onboarding (Verein → Team → Kader → Training) + progressive dashboard.
+- Role-aware UI helpers mirroring the RLS policies.
 - Full app shell, all routes, real create/list flows wired to server actions.
 - Per-team roster management (so attendance & absences are meaningful).
 - Reports computed only from real attendance rows.
@@ -117,22 +130,24 @@ to the allowed redirect URLs (Site URL = your app origin).
 - [`docs/sponsor-model.md`](./docs/sponsor-model.md) — sponsor board & funding model
 - [`docs/pwa-app-strategy.md`](./docs/pwa-app-strategy.md) — PWA now, native later
 - [`docs/security-and-privacy.md`](./docs/security-and-privacy.md) — RLS plan & privacy
-- [`docs/auth-foundation.md`](./docs/auth-foundation.md) — magic-link auth, callback, middleware
+- [`docs/auth-foundation.md`](./docs/auth-foundation.md) — magic-link auth, callback, proxy
+- [`docs/first-run-onboarding.md`](./docs/first-run-onboarding.md) — onboarding flow & role helpers
 
 ## Project structure
 
 ```
-src/app          # routes (landing + /app/*)
-src/components    # brand, icons, ui/, app/, screens/
-src/lib           # env, supabase clients, queries, actions, types, constants
+src/app          # routes (landing, /login, /auth/callback, /app/*, /app/onboarding)
+src/proxy.ts      # Supabase session refresh (Next.js "proxy", formerly middleware)
+src/components    # brand, icons, ui/, app/, screens/, onboarding/
+src/lib           # env, supabase, auth, membership, roles, queries, actions, types
 supabase          # migrations, seed (empty), config
 docs              # documentation set
 ```
 
 ## Next recommended step
 
-With auth in place, the next step is **first-run onboarding**: after sign-in,
-guide a new user to create their club (the trigger already makes them
-`club_admin`), then their first team, roster and event — turning the empty states
-into real, club-scoped data. Following that: role-aware UI gating and generated
-DB types (`supabase gen types typescript`).
+With onboarding in place, the next step is **guardians for minors**: a UI over the
+existing `guardians` / `player_guardians` tables so parents can be linked to
+players (and later sign in to see their child's absences). Following that:
+multi-club switching for users who belong to several clubs, and generating typed
+DB types once a Supabase project is linked.

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getClubs } from "@/lib/queries";
+import { requireClubContext } from "@/lib/membership";
+import { canManageClub } from "@/lib/roles";
 import { isSupabaseConfigured } from "@/lib/env";
 import { USER_ROLES } from "@/lib/constants";
 import { PageHeader } from "@/components/ui/page-header";
@@ -10,6 +12,7 @@ import { ClubSettings } from "@/components/screens/settings-screen";
 export const metadata: Metadata = { title: "Einstellungen" };
 
 export default async function SettingsPage() {
+  const { role } = await requireClubContext();
   const clubs = await getClubs();
   const connected = isSupabaseConfigured();
 
@@ -20,7 +23,7 @@ export default async function SettingsPage() {
         description="Verein, Datenschutz und Plattform-Status."
       />
 
-      <ClubSettings clubs={clubs} />
+      <ClubSettings clubs={clubs} canManage={canManageClub(role)} />
 
       <SectionCard
         title="Verbindung"
