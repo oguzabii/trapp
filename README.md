@@ -133,6 +133,7 @@ helpers gate management actions in the UI, mirroring the RLS policies. See
 - [`docs/auth-foundation.md`](./docs/auth-foundation.md) — magic-link auth, callback, proxy
 - [`docs/first-run-onboarding.md`](./docs/first-run-onboarding.md) — onboarding flow & role helpers
 - [`docs/supabase-setup.md`](./docs/supabase-setup.md) — live project setup, migrations & e2e checklist
+- [`docs/preview-mode.md`](./docs/preview-mode.md) — temporary public `/preview` (no Supabase)
 
 ## Project structure
 

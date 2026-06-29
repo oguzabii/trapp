@@ -78,9 +78,14 @@ export default function LandingPage() {
       <header className="safe-top sticky top-0 z-20 border-b border-slate-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Logo />
-          <Link href="/app" className={buttonClasses("primary", "md")}>
-            App öffnen
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/preview" className={buttonClasses("ghost", "md")}>
+              Preview
+            </Link>
+            <Link href="/app" className={buttonClasses("primary", "md")}>
+              App öffnen
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -108,12 +113,18 @@ export default function LandingPage() {
                   Jetzt starten
                 </Link>
                 <Link
-                  href="#features"
+                  href="/preview"
                   className={buttonClasses(
                     "secondary",
                     "lg",
                     "w-full sm:w-auto",
                   )}
+                >
+                  Live Preview ansehen
+                </Link>
+                <Link
+                  href="#features"
+                  className={buttonClasses("subtle", "lg", "w-full sm:w-auto")}
                 >
                   Funktionen ansehen
                 </Link>

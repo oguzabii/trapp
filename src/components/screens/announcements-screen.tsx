@@ -35,11 +35,14 @@ export function AnnouncementsScreen({
   clubs,
   teams,
   events,
+  canManage = true,
 }: {
   announcements: Announcement[];
   clubs: Club[];
   teams: Team[];
   events: Event[];
+  /** Read-only when false (e.g. Preview-Modus). Defaults to true. */
+  canManage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -61,7 +64,7 @@ export function AnnouncementsScreen({
             ? "Keine Mitteilungen"
             : `${announcements.length} ${announcements.length === 1 ? "Mitteilung" : "Mitteilungen"}`}
         </p>
-        {!open && (
+        {canManage && !open && (
           <Button onClick={() => setOpen(true)}>
             <PlusIcon className="h-5 w-5" />
             Mitteilung verfassen
@@ -110,10 +113,12 @@ export function AnnouncementsScreen({
             title="Noch keine Mitteilungen"
             description="Erreiche Eltern, Spieler:innen und das Trainerteam zentral – statt verstreut über mehrere WhatsApp-Gruppen."
             action={
-              <Button onClick={() => setOpen(true)}>
-                <PlusIcon className="h-5 w-5" />
-                Erste Mitteilung verfassen
-              </Button>
+              canManage ? (
+                <Button onClick={() => setOpen(true)}>
+                  <PlusIcon className="h-5 w-5" />
+                  Erste Mitteilung verfassen
+                </Button>
+              ) : undefined
             }
           />
         )

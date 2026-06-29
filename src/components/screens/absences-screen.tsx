@@ -23,11 +23,14 @@ export function AbsencesScreen({
   members,
   teams,
   events,
+  canManage = true,
 }: {
   absences: Absence[];
   members: TeamMember[];
   teams: Team[];
   events: Event[];
+  /** Read-only when false (e.g. Preview-Modus). Defaults to true. */
+  canManage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const memberName = useMemo(
@@ -43,7 +46,7 @@ export function AbsencesScreen({
             ? "Keine Absenzen erfasst"
             : `${absences.length} ${absences.length === 1 ? "Absenz" : "Absenzen"}`}
         </p>
-        {!open && (
+        {canManage && !open && (
           <Button onClick={() => setOpen(true)}>
             <PlusIcon className="h-5 w-5" />
             Absenz erfassen
@@ -94,10 +97,12 @@ export function AbsencesScreen({
             title="Keine Absenzen"
             description="Erfasse Abmeldungen für Training oder Spiel. Trainer:innen sehen sofort, wer fehlt – ohne private Details."
             action={
-              <Button onClick={() => setOpen(true)}>
-                <PlusIcon className="h-5 w-5" />
-                Erste Absenz erfassen
-              </Button>
+              canManage ? (
+                <Button onClick={() => setOpen(true)}>
+                  <PlusIcon className="h-5 w-5" />
+                  Erste Absenz erfassen
+                </Button>
+              ) : undefined
             }
           />
         )
