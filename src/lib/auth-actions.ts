@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { APP_URL } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthActionStatus = "idle" | "sent" | "error" | "not_configured";
@@ -15,6 +16,7 @@ export interface AuthActionState {
 export const initialAuthState: AuthActionState = { status: "idle" };
 
 async function requestOrigin(): Promise<string> {
+  if (APP_URL) return APP_URL;
   const h = await headers();
   const host =
     h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
